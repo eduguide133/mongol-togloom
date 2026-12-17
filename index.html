@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Монгол Тоглоомын Ертөнц</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f59e0b;
+      --crimson: #e11d48;
+      --sky: #38bdf8;
+      --green: #10b981;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: radial-gradient(circle at top, #1e293b 0%, #0f172a 65%); color: var(--text); min-height: 100vh; }
+
+    header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand h1 { font-size: 1.5rem; color: var(--gold); letter-spacing: 0.4px; }
+    .brand p { font-size: 0.85rem; color: var(--muted); }
+
+    .stats { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .pill span { color: var(--gold); }
+
+    main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+    .filter-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover { background: var(--gold); color: #0f172a; border-color: var(--gold); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.18s, border-color 0.18s, background 0.18s;
+      position: relative;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--gold); background: var(--card-hover); }
+    .card-top { display: flex; justify-content: space-between; align-items: center; }
+    .emoji { font-size: 2rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--sky);
+      font-weight: 600;
+    }
+    .card h3 { font-size: 1.08rem; }
+    .card p { font-size: 0.86rem; color: var(--muted); line-height: 1.4; flex: 1; }
+    .level-dots { display: flex; gap: 6px; margin-top: 6px; align-items: center; font-size: 0.78rem; color: var(--muted); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #334155; }
+    .dot.done { background: var(--green); }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .modal-box {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 22px;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .modal-head h2 { font-size: 1.25rem; color: var(--gold); }
+    .close-btn {
+      background: #334155;
+      border: none;
+      color: #fff;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .level-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .lvl-btn {
+      padding: 6px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .lvl-btn.active { background: var(--sky); color: #0f172a; border-color: var(--sky); }
+    .lvl-btn.done { border-color: var(--green); }
+
+    .game-area {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      min-height: 260px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .btn {
+      background: var(--gold);
+      color: #0f172a;
+      border: none;
+      padding: 9px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn-sec { background: #334155; color: #fff; }
+    .options { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .opt-btn {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      min-width: 110px;
+    }
+    .opt-btn:hover { border-color: var(--gold); }
+    .msg { font-weight: 700; min-height: 22px; }
+    .ok { color: var(--green); }
+    .err { color: var(--crimson); }
+
+    /* Memory Grid */
+    .mem-grid { display: grid; gap: 8px; }
+    .mem-card {
+      width: 68px; height: 68px;
+      background: #334155;
+      border-radius: 10px;
+      font-size: 1.8rem;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none;
+      border: 2px solid transparent;
+    }
+    .mem-card.open { background: #1e293b; border-color: var(--gold); }
+    .mem-card.matched { background: rgba(16,185,129,0.2); border-color: var(--green); cursor: default; }
+
+    /* Field / Track */
+    .field {
+      width: 100%;
+      background: #14532d;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      font-size: 1.7rem;
+      min-height: 110px;
+    }
+    .track { width: 100%; background: #1e293b; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .lane { position: relative; height: 34px; background: #334155; border-radius: 8px; overflow: hidden; }
+    .runner { position: absolute; left: 0; top: 3px; font-size: 1.4rem; transition: left 0.08s linear; }
+    .finish { position: absolute; right: 8px; top: 4px; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>🇲🇳 Монгол Тоглоомын Ертөнц</h1>
+      <p>15 мини-тоглоом • Хөнгөнөөс хүнд рүү (Level 1 → 2 → 3)</p>
+    </div>
+    <div class="stats">
+      <div class="pill">Нийт оноо: <span id="totalScore">0</span></div>
+      <div class="pill">Цол: <span id="rankTitle">Шинэ тоглогч</span></div>
+      <div class="pill">Давсан үе: <span id="totalLevels">0</span>/45</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="filters">
+    <button class="filter-btn active" onclick="filterGames('all', this)">Бүгд (15)</button>
+    <button class="filter-btn" onclick="filterGames('speed', this)">Хурд & Ур чадвар</button>
+    <button class="filter-btn" onclick="filterGames('puzzle', this)">Таавар & Логик</button>
+    <button class="filter-btn" onclick="filterGames('quiz', this)">Мэдлэг & Соёл</button>
+  </div>
+  <div class="grid" id="gamesGrid"></div>
+</main>
+
+<div class="modal" id="gameModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2 id="modalTitle">Тоглоом</h2>
+      <button class="close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="level-bar" id="levelBar"></div>
+    <div class="game-area" id="gameArea"></div>
+  </div>
+</div>
+
+<script>
+const GAMES = [
+  { id: 'ub_road', name: 'Улаанбаатарын зам', emoji: '🚗', cat: 'speed', desc: 'Түгжрэл дунд зөв эгнээ сонгож барианд хүр.' },
+  { id: 'count_sheep', name: 'Хонио тоол', emoji: '🐑', cat: 'puzzle', desc: 'Бэлчээр дээрх хонинуудыг зөв тоолоорой.' },
+  { id: 'horse_race', name: 'Морин уралдаан', emoji: '🐎', cat: 'speed', desc: 'Хурдан дарж морио барианд түрүүлж оруул.' },
+  { id: 'mn_spelling', name: 'Монгол хэлний сорил', emoji: '✍️', cat: 'quiz', desc: 'Үгсийн дундаас алдаатай үгийг ол.' },
+  { id: 'airag_master', name: 'Айрагны мастер', emoji: '🥛', cat: 'speed', desc: 'Захиалсан ундааны найрлагыг зөв дарааллаар бэлд.' },
+  { id: 'build_ger', name: 'Гэр барих', emoji: '⛺', cat: 'puzzle', desc: 'Гэрийн хэсгүүдийг зөв дарааллаар байрлуул.' },
+  { id: 'naadam_quiz', name: 'Наадмын асуулт', emoji: '🏹', cat: 'quiz', desc: 'Монголын түүх, наадам, соёлын асуултад хариул.' },
+  { id: 'memory_cards', name: 'Хөзөр тааруулах', emoji: '🃏', cat: 'puzzle', desc: 'Ижил дүрстэй картуудыг хослуулж ол.' },
+  { id: 'fast_khuushuur', name: 'Хурдан хуушуур', emoji: '🥟', cat: 'speed', desc: 'Захиалсан тоо, хэмжээг хугацаанд нь хийж өг.' },
+  { id: 'livestock_count', name: 'Мал тооллого', emoji: '🐂', cat: 'puzzle', desc: 'Таван хошуу малаас асуусан төрлийг ялгаж тоол.' },
+  { id: 'tsagaan_sar', name: 'Цагаан сарын бэлтгэл', emoji: '🍽️', cat: 'puzzle', desc: 'Идээ, ууц, буузаа зөв дарааллаар өр.' },
+  { id: 'mn_map', name: 'Монгол газрын зураг', emoji: '🗺️', cat: 'quiz', desc: 'Аймгийн төв, бүс нутгийг зөв таа.' },
+  { id: 'mountain_climb', name: 'Уулын авиралт', emoji: '⛰️', cat: 'speed', desc: 'Тохирсон товчийг дарж оргил өөд авир.' },
+  { id: 'treasure_hunt', name: 'Эрдэнэсийн ан', emoji: '💎', cat: 'puzzle', desc: 'Монголын нууц газруудаас эрдэнэс ол.' },
+  { id: 'wrestling_quiz', name: 'Бөхийн таавар', emoji: '🤼', cat: 'quiz', desc: 'Бөхийн цол, даваа, наадмын мэдлэгээ шалга.' }
+];
+
+let state = JSON.parse(localStorage.getItem('mnGamesState') || '{"score":0,"done":{}}');
+let currentFilter = 'all';
+let activeGame = null;
+let activeLevel = 1;
+let activeTimer = null;
+
+function saveState() {
+  localStorage.setItem('mnGamesState', JSON.stringify(state));
+  updateHeader();
+  renderGrid();
+}
+
+function getRank(score) {
+  if (score >= 1200) return 'Дархан аварга';
+  if (score >= 800) return 'Улсын арслан';
+  if (score >= 500) return 'Улсын заан';
+  if (score >= 250) return 'Аймгийн начин';
+  if (score >= 100) return 'Сумын харцага';
+  return 'Шинэ тоглогч';
+}
+
+function updateHeader() {
+  document.getElementById('totalScore').textContent = state.score;
+  document.getElementById('rankTitle').textContent = getRank(state.score);
+  let count = 0;
+  Object.values(state.done).forEach(arr => count += arr.length);
+  document.getElementById('totalLevels').textContent = count;
+}
+
+function winLevel(gameId, level, pts = 30 * level) {
+  if (!state.done[gameId]) state.done[gameId] = [];
+  const firstTime = !state.done[gameId].includes(level);
+  if (firstTime) {
+    state.done[gameId].push(level);
+    state.score += pts;
+  } else {
+    state.score += Math.floor(pts / 3);
+  }
+  saveState();
+  renderLevelBar();
+}
+
+function filterGames(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('gamesGrid');
+  const list = currentFilter === 'all' ? GAMES : GAMES.filter(g => g.cat === currentFilter);
+  const catLabel = { speed: 'Хурд', puzzle: 'Таавар', quiz: 'Мэдлэг' };
+  grid.innerHTML = list.map(g => {
+    const done = state.done[g.id] || [];
+    return `
+      <div class="card" onclick="openGame('${g.id}')">
+        <div class="card-top">
+          <span class="emoji">${g.emoji}</span>
+          <span class="badge">${catLabel[g.cat]}</span>
+        </div>
+        <h3>${g.name}</h3>
+        <p>${g.desc}</p>
+        <div class="level-dots">
+          Үе:
+          <span class="dot ${done.includes(1) ? 'done' : ''}" title="Level 1"></span>
+          <span class="dot ${done.includes(2) ? 'done' : ''}" title="Level 2"></span>
+          <span class="dot ${done.includes(3) ? 'done' : ''}" title="Level 3"></span>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openGame(id) {
+  activeGame = GAMES.find(g => g.id === id);
+  activeLevel = 1;
+  document.getElementById('modalTitle').textContent = `${activeGame.emoji} ${activeGame.name}`;
+  document.getElementById('gameModal').classList.add('open');
+  renderLevelBar();
+  startLevel(1);
+}
+
+function closeModal() {
+  if (activeTimer) { clearInterval(activeTimer); activeTimer = null; }
+  document.getElementById('gameModal').classList.remove('open');
+}
+
+function renderLevelBar() {
+  const bar = document.getElementById('levelBar');
+  const done = state.done[activeGame.id] || [];
+  bar.innerHTML = [1, 2, 3].map(lvl => `
+    <button class="lvl-btn ${activeLevel === lvl ? 'active' : ''} ${done.includes(lvl) ? 'done' : ''}" onclick="startLevel(${lvl})">
+      Level ${lvl} ${done.includes(lvl) ? '✓' : ''}
+    </button>
+  `).join('');
+}
+
+function startLevel(lvl) {
+  if (activeTimer) { clearInterval(activeTimer); activeTimer = null; }
+  activeLevel = lvl;
+  renderLevelBar();
+  const area = document.getElementById('gameArea');
+  const fn = GAME_HANDLERS[activeGame.id];
+  if (fn) fn(area, lvl);
+}
+
+function finishUI(area, text, lvl) {
+  winLevel(activeGame.id, lvl);
+  const nextBtn = lvl < 3 ? `<button class="btn" onclick="startLevel(${lvl + 1})">Дараагийн үе (Level ${lvl + 1}) →</button>` : `<button class="btn" onclick="closeModal()">Бүх үеийг дуусгалаа! 🎉</button>`;
+  area.innerHTML = `<div style="font-size:2.4rem">🏆</div><div class="msg ok">${text}</div><div class="options">${nextBtn}<button class="btn btn-sec" onclick="startLevel(${lvl})">Дахин тоглох</button></div>`;
+}
+
+// ----------------- 15 GAME HANDLERS -----------------
+const GAME_HANDLERS = {
+  // 1. Хонио тоол
+  count_sheep(area, lvl) {
+    const count = lvl === 1 ? 6 + rand(4) : lvl === 2 ? 12 + rand(6) : 18 + rand(8);
+    const items = Array(count).fill('🐑');
+    if (lvl >= 2) for (let i = 0; i < lvl * 2; i++) items.push('🐐');
+    shuffle(items);
+    const opts = makeNumOpts(count);
+    area.innerHTML = `
+      <p>Дэлгэц дээр хэдэн <b>хонь (🐑)</b> байна вэ? (Ямааг битгий тоолоорой!)</p>
+      <div class="field">${items.join(' ')}</div>
+      <div class="options">${opts.map(n => `<button class="opt-btn" onclick="this.parentElement.nextElementSibling.textContent = (${n}===${count}) ? '' : 'Буруу, дахин тоол!' ; if(${n}===${count}) finishUI(this.closest('.game-area'), 'Зөв! Нийт ${count} хонь байлаа.', ${lvl})">${n}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 2. Мал тооллого
+  livestock_count(area, lvl) {
+    const pool = [{e:'🐄',n:'үхэр'},{e:'🐎',n:'адуу'},{e:'🐑',n:'хонь'},{e:'🐐',n:'ямаа'}];
+    const target = pool[rand(pool.length)];
+    const total = lvl === 1 ? 10 : lvl === 2 ? 16 : 24;
+    let items = [], ans = 0;
+    for (let i = 0; i < total; i++) {
+      const p = pool[rand(pool.length)];
+      items.push(p.e);
+      if (p.e === target.e) ans++;
+    }
+    if (ans === 0) { items[0] = target.e; ans = 1; }
+    const opts = makeNumOpts(ans);
+    area.innerHTML = `
+      <p>Хэдэн <b>${target.n} (${target.e})</b> байна вэ?</p>
+      <div class="field">${items.join(' ')}</div>
+      <div class="options">${opts.map(n => `<button class="opt-btn" onclick="if(${n}===${ans}) finishUI(this.closest('.game-area'), 'Зөв! ${ans} ${target.n} тооллоо.', ${lvl}); else this.parentElement.nextElementSibling.textContent='Буруу байна!'">${n}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 3. Морин уралдаан
+  horse_race(area, lvl) {
+    let me = 0, ai = 0;
+    const aiSpeed = lvl === 1 ? 1.8 : lvl === 2 ? 2.8 : 3.7;
+    area.innerHTML = `
+      <p>Товчлуурыг хурдан дарж морио түрүүлүүл! (Level ${lvl})</p>
+      <div class="track">
+        <div class="lane"><div class="runner" id="rMe">🐎</div><div class="finish">🏁</div></div>
+        <div class="lane"><div class="runner" id="rAi">🐴</div><div class="finish">🏁</div></div>
+      </div>
+      <button class="btn" id="tapHorse">ТАШУУР ӨГ! (Эсвэл Space)</button>
+      <div class="msg" id="hrMsg"></div>`;
+    const run = () => {
+      me += 5.5;
+      document.getElementById('rMe').style.left = Math.min(me, 88) + '%';
+      if (me >= 88) { clearInterval(activeTimer); finishUI(area, 'Таны морь түрүүлж барианд орлоо! 🏇', lvl); }
+    };
+    document.getElementById('tapHorse').onclick = run;
+    activeTimer = setInterval(() => {
+      ai += aiSpeed;
+      const el = document.getElementById('rAi');
+      if (el) el.style.left = Math.min(ai, 88) + '%';
+      if (ai >= 88) {
+        clearInterval(activeTimer);
+        document.getElementById('hrMsg').innerHTML = '<span class="err">Өрсөлдөгч түрүүллээ! Дахин оролд.</span>';
+      }
+    }, 100);
+  },
+
+  // 4. Улаанбаатарын зам
+  ub_road(area, lvl) {
+    let step = 0, need = lvl === 1 ? 4 : lvl === 2 ? 6 : 8;
+    const render = () => {
+      const safe = rand(3);
+      area.innerHTML = `
+        <p>Түгжрэлээс зайлсхийж зөв эгнээгээ сонго! (${step}/${need})</p>
+        <div class="options">
+          ${[0,1,2].map(i => `<button class="opt-btn" style="font-size:1.4rem" onclick="window._ubPick(${i}, ${safe})">${i===safe ? '🛣️ Чөлөөтэй' : '🚗🚗 Түгжрэл'}</button>`).join('')}
+        </div>
+        <div class="msg err" id="ubMsg"></div>`;
+    };
+    window._ubPick = (i, safe) => {
+      if (i === safe) {
+        step++;
+        if (step >= need) finishUI(area, 'Зорьсон газраа аюулгүй хүрлээ!', lvl);
+        else render();
+      } else {
+        document.getElementById('ubMsg').textContent = 'Түгжрэлд орлоо! Дахин эхлээрэй.';
+        step = 0;
+        setTimeout(render, 600);
+      }
+    };
+    render();
+  },
+
+  // 5. Монгол хэлний сорил
+  mn_spelling(area, lvl) {
+    const data = [
+      [{w:'мөнгө',ok:true},{w:'сургууль',ok:true},{w:'монгал',ok:false},{w:'найрамдал',ok:true}],
+      [{w:'хөдөлмөр',ok:true},{w:'амжилт',ok:true},{w:'боловсроол',ok:false},{w:'улаанбаатар',ok:true}],
+      [{w:'уламжлал',ok:true},{w:'төрийн',ok:true},{w:'эрдэмтэн',ok:true},{w:'сэтгэгчдэл',ok:false}]
+    ];
+    const row = shuffle([...data[lvl - 1]]);
+    area.innerHTML = `
+      <p>Аль үг нь <b>алдаатай</b> бичигдсэн байна вэ?</p>
+      <div class="options">${row.map(o => `<button class="opt-btn" onclick="if(${!o.ok}) finishUI(this.closest('.game-area'), 'Зөв олдоо! &quot;${o.w}&quot; алдаатай байсан.', ${lvl}); else this.parentElement.nextElementSibling.textContent='Энэ үг зөв бичигдсэн байна.'">${o.w}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 6. Наадмын асуулт
+  naadam_quiz(area, lvl) {
+    const qs = [
+      { q: 'Эрийн гурван наадамд юу юу ордог вэ?', a: ['Бөх, морь, сур', 'Шатар, бөх, сур', 'Морь, шагай, бөх'], ok: 0 },
+      { q: 'Монгол Улс Үндэсний их баяр наадмаа хэзээ тэмдэглэдэг вэ?', a: ['6 сарын 1', '7 сарын 11', '8 сарын 15'], ok: 1 },
+      { q: 'Сур харваанд ашигладаг байг юу гэж нэрлэдэг вэ?', a: ['Халх', 'Бай', 'Сурын хөвч / өр'], ok: 2 }
+    ];
+    const item = qs[lvl - 1];
+    area.innerHTML = `
+      <p><b>${item.q}</b></p>
+      <div class="options">${item.a.map((t,i) => `<button class="opt-btn" onclick="if(${i}===${item.ok}) finishUI(this.closest('.game-area'), 'Зөв хариуллаа!', ${lvl}); else this.parentElement.nextElementSibling.textContent='Буруу, дахин бодоод үз!'">${t}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 7. Бөхийн таавар
+  wrestling_quiz(area, lvl) {
+    const qs = [
+      { q: '5 давсан бөхөд ямар цол олгодог вэ?', a: ['Улсын начин', 'Улсын харцага', 'Улсын заан'], ok: 0 },
+      { q: '7 давсан бөхөд ямар цол олгодог вэ?', a: ['Улсын арслан', 'Улсын заан', 'Улсын гарьд'], ok: 1 },
+      { q: '9 давж түрүүлсэн бөхөд ямар цол олгодог вэ?', a: ['Улсын гарьд', 'Улсын арслан', 'Аварга'], ok: 1 }
+    ];
+    const item = qs[lvl - 1];
+    area.innerHTML = `
+      <p><b>${item.q}</b></p>
+      <div class="options">${item.a.map((t,i) => `<button class="opt-btn" onclick="if(${i}===${item.ok}) finishUI(this.closest('.game-area'), 'Яг зөв!', ${lvl}); else this.parentElement.nextElementSibling.textContent='Буруу хариулт!'">${t}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 8. Монгол газрын зураг
+  mn_map(area, lvl) {
+    const qs = [
+      { q: 'Эрдэнэт хот аль аймагт байрладаг вэ?', a: ['Дархан-Уул', 'Орхон', 'Булган'], ok: 1 },
+      { q: 'Өмнөговь аймгийн төв нь аль вэ?', a: ['Даланзадгад', 'Сайншанд', 'Чойр'], ok: 0 },
+      { q: 'Баян-Өлгий аймаг Монголын аль зүгт байрладаг вэ?', a: ['Зүүн', 'Өмнө', 'Баруун'], ok: 2 }
+    ];
+    const item = qs[lvl - 1];
+    area.innerHTML = `
+      <p><b>${item.q}</b></p>
+      <div class="options">${item.a.map((t,i) => `<button class="opt-btn" onclick="if(${i}===${item.ok}) finishUI(this.closest('.game-area'), 'Зөв мэдлээ!', ${lvl}); else this.parentElement.nextElementSibling.textContent='Дахин оролдоорой!'">${t}</button>`).join('')}</div>
+      <div class="msg err"></div>`;
+  },
+
+  // 9. Хөзөр тааруулах
+  memory_cards(area, lvl) {
+    const emojis = ['🐎','🐑','⛺','🦅','🏹','💎','🥛','🥟'];
+    const pairs = lvl === 1 ? 4 : lvl === 2 ? 6 : 8;
+    const deck = shuffle([...emojis.slice(0, pairs), ...emojis.slice(0, pairs)]);
+    let open = [], matched = 0;
+    const cols = lvl === 1 ? 4 : 4;
+    area.innerHTML = `<p>Бүх хос картыг ол!</p><div class="mem-grid" style="grid-template-columns: repeat(${cols}, 68px)" id="mg"></div>`;
+    const mg = document.getElementById('mg');
+    deck.forEach((em, idx) => {
+      const el = document.createElement('div');
+      el.className = 'mem-card';
+      el.textContent = '❓';
+      el.onclick = () => {
+        if (el.classList.contains('open') || el.classList.contains('matched') || open.length === 2) return;
+        el.classList.add('open'); el.textContent = em;
+        open.push({el, em});
+        if (open.length === 2) {
+          if (open[0].em === open[1].em) {
+            open.forEach(o => { o.el.classList.add('matched'); });
+            matched++; open = [];
+            if (matched === pairs) setTimeout(() => finishUI(area, 'Бүх картыг амжилттай хослууллаа!', lvl), 300);
+          } else {
+            setTimeout(() => {
+              open.forEach(o => { o.el.classList.remove('open'); o.el.textContent = '❓'; });
+              open = [];
+            }, 600);
+          }
+        }
+      };
+      mg.appendChild(el);
+    });
+  },
+
+  // 10. Гэр барих
+  build_ger(area, lvl) {
+    const steps = ['Шал', 'Хана', 'Тооно ба багана', 'Унь', 'Дээвэр, туурга'];
+    let idx = 0;
+    const render = () => {
+      area.innerHTML = `
+        <p>Монгол гэрийг зөв дарааллаар барина уу! (${idx}/${steps.length})</p>
+        <div class="options">${shuffle([...steps]).map(s => `<button class="opt-btn" onclick="window._gerPick('${s}')">${s}</button>`).join('')}</div>
+        <div class="msg err" id="gMsg"></div>`;
+    };
+    window._gerPick = s => {
+      if (s === steps[idx]) {
+        idx++;
+        if (idx === steps.length) finishUI(area, 'Монгол гэрээ зөв дарааллаар барьж дуусгалаа! ⛺', lvl);
+        else render();
+      } else {
+        document.getElementById('gMsg').textContent = `Буруу дараалал! Дараагийн алхам: "${steps[idx]}" биш бол дахин бод.`;
+      }
+    };
+    render();
+  },
+
+  // 11. Цагаан сарын бэлтгэл
+  tsagaan_sar(area, lvl) {
+    const steps = ['Таваг засах', 'Ууц тавих', 'Бууз жигнэх', 'Цай аягалах'];
+    let idx = 0;
+    const render = () => {
+      area.innerHTML = `
+        <p>Цагаан сарын ширээгээ зөв дарааллаар засна уу! (${idx}/${steps.length})</p>
+        <div class="options">${shuffle([...steps]).map(s => `<button class="opt-btn" onclick="window._tsPick('${s}')">${s}</button>`).join('')}</div>
+        <div class="msg err" id="tsMsg"></div>`;
+    };
+    window._tsPick = s => {
+      if (s === steps[idx]) {
+        idx++;
+        if (idx === steps.length) finishUI(area, 'Сар шинэдээ сайхан шинэлээрэй! 🎉', lvl);
+        else render();
+      } else {
+        document.getElementById('tsMsg').textContent = 'Дараалал буруу байна, дахин сонгоно уу.';
+      }
+    };
+    render();
+  },
+
+  // 12. Айрагны мастер
+  airag_master(area, lvl) {
+    const need = lvl === 1 ? 3 : lvl === 2 ? 4 : 5;
+    let made = 0;
+    area.innerHTML = `
+      <p>Зочдод <b>${need}</b> аяга айраг хурдан аягалж өг!</p>
+      <button class="btn" id="pourBtn">🥛 Айраг аягалах (${made}/${need})</button>`;
+    document.getElementById('pourBtn').onclick = () => {
+      made++;
+      document.getElementById('pourBtn').textContent = `🥛 Айраг аягалах (${made}/${need})`;
+      if (made >= need) finishUI(area, `Нийт ${need} аяга сэрүүхэн айраг бэлэн боллоо!`, lvl);
+    };
+  },
+
+  // 13. Хурдан хуушуур
+  fast_khuushuur(area, lvl) {
+    const target = lvl === 1 ? 5 : lvl === 2 ? 8 : 12;
+    let made = 0;
+    area.innerHTML = `
+      <p>Захиалга: <b>${target} ширхэг</b> халуун хуушуур хурдан шар!</p>
+      <button class="btn" id="cookBtn">🥟 Хуушуур хайрах (${made}/${target})</button>`;
+    document.getElementById('cookBtn').onclick = () => {
+      made++;
+      document.getElementById('cookBtn').textContent = `🥟 Хуушуур хайрах (${made}/${target})`;
+      if (made >= target) finishUI(area, `${target} ширхэг хуушуурыг хугацаанд нь гаргалаа!`, lvl);
+    };
+  },
+
+  // 14. Уулын авиралт
+  mountain_climb(area, lvl) {
+    let height = 0, goal = lvl === 1 ? 10 : lvl === 2 ? 15 : 20;
+    area.innerHTML = `
+      <p>Оргил өөд авир! Өндөр: <b id="mH">0</b> / ${goal}</p>
+      <div style="width:100%;height:18px;background:#334155;border-radius:9px;overflow:hidden"><div id="mBar" style="width:0%;height:100%;background:var(--sky);transition:0.1s"></div></div>
+      <button class="btn" id="climbBtn">⛰️ АЛХАХ</button>`;
+    document.getElementById('climbBtn').onclick = () => {
+      height++;
+      document.getElementById('mH').textContent = height;
+      document.getElementById('mBar').style.width = (height / goal * 100) + '%';
+      if (height >= goal) finishUI(area, 'Оргилд амжилттай гарлаа! 🏔️', lvl);
+    };
+  },
+
+  // 15. Эрдэнэсийн ан
+  treasure_hunt(area, lvl) {
+    const boxes = lvl === 1 ? 4 : lvl === 2 ? 6 : 9;
+    const gem = rand(boxes);
+    area.innerHTML = `
+      <p>Эрдэнэс аль хайрцагт нуугдсан байна вэ?</p>
+      <div class="options">${Array.from({length:boxes},(_,i)=>`<button class="opt-btn" style="font-size:1.4rem" onclick="if(${i}===${gem}) finishUI(this.closest('.game-area'), 'Эрдэнэс оллоо! 💎', ${lvl}); else { this.textContent='💨'; this.disabled=true; }">📦</button>`).join('')}</div>`;
+  }
+};
+
+function rand(n) { return Math.floor(Math.random() * n); }
+function shuffle(a) { return a.sort(() => Math.random() - 0.5); }
+function makeNumOpts(ans) {
+  const s = new Set([ans]);
+  while (s.size < 4) s.add(Math.max(1, ans + rand(7) - 3));
+  return shuffle([...s]);
+}
+
+updateHeader();
+renderGrid();
+</script>
+</body>
+</html>
